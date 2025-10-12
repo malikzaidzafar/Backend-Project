@@ -2,6 +2,7 @@
 
 import dotenv from "dotenv"
 import connectDB from "./db/index.js"
+import { app } from "./app.js"
 
 dotenv.config({
     path: './env'
@@ -13,5 +14,5 @@ connectDB().then(()=>{
     })
 })
 .catch((err)=>{
-    console.log("mongo db connection failed" , err)
+    console.error("mongo db connection failed" , err)
 })

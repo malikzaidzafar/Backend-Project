@@ -17,4 +17,10 @@ app.use(express.urlencoded({
 app.use(express.static("public"))
 app.use(cookieParser())
 
+
+import userRouter from "./routes/user.routes.js"
+import appRouter from "./routes/app.routes.js"
+app.use("/api/v1/users", userRouter)
+app.use("/api/v1", appRouter)
+
 export {app}
