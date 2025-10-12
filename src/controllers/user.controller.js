@@ -5,16 +5,16 @@ import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import { User } from './../models/user.model.js';
 
 const registerUser = asyncHandler (async (req,res) =>{
-    const {fullname,email,password,username} = req.body;
-    // console.log("fullname : " , fullname)
+    // console.log(req.body)
+    const {fullName,email,password,username} = req.body;
+    // console.log("fullName : " , fullName)
     if(
-        [fullname, email, username, password]
-        .some((field)=>field.trim()=== "")
+        [fullName, email, username, password].some((field)=>field?.trim()=== "")
     ){
         throw new ApiError(400, "all fields are required")
     }
 
-    const existedUser = User.findOne({
+    const existedUser =await User.findOne({
         $or : [{ username } , { email } ]
     })
 
@@ -23,23 +23,29 @@ const registerUser = asyncHandler (async (req,res) =>{
     }
 
     const avatarLocalPath = req.files?.avatar[0]?.path;
-    const coverImageLocalPath = req.files?.coverImage[0]?.path;
+    const coverImageLocalPath = req.files?.coverImage?.[0]?.path;
 
     if(!avatarLocalPath ){
-        throw new ApiError(400, "avatar also needed");
+        throw new ApiError(400, "avatar also needed in local files");
     }
     
     const avatar = await uploadOnCloudinary(avatarLocalPath)
-    const coverImage = await uploadOnCloudinary(coverImageLocalPath)
+    let coverImage = "";
+    if(coverImageLocalPath){
+        const uploadedCover = await uploadOnCloudinary(coverImageLocalPath);
+        if(uploadedCover){
+            coverImage= uploadedCover.url;
+        }
+    }
     
     if(!avatar){
-        throw new ApiError(400, "avatar also needed");
+        throw new ApiError(400, "avatar also needed on cloduinary");
     }
 
     const user = await User.create({
-        fullname,
+        fullName,
         avatar: avatar.url,
-        coverImage: coverImage?.url || "",
+        coverImage,
         email,
         password,
         username: username.toLowerCase()
@@ -49,11 +55,11 @@ const registerUser = asyncHandler (async (req,res) =>{
         "-password -refreshToken"
     )
 
-    if(createdUser){
+    if(!createdUser){
         throw new ApiError(500, "something went wrong while creating user");
     }
 
-    return res.status(201, json(
+    return res.status(201, res.json(
         new ApiResponse(200, createdUser, "user created successfully")
     ))
 
